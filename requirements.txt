@@ -1,0 +1,13 @@
+# 核心依赖
+trustmark==0.9.2
+gradio==6.33.0
+
+# PyTorch：CPU 版（通用，任何电脑都能跑）
+# 有 NVIDIA 显卡想更快，换成 CUDA 版：
+#   pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu124
+torch==2.5.1
+torchvision==0.20.1
+
+# 图像处理
+Pillow>=10.0
+numpy>=1.24
