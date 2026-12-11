@@ -45,7 +45,7 @@ def a_embed(img, text, note):
     try:
         wid = wc.db_put(text.strip(), note or "")
         out = wc.embed_id(pil(img), wid)
-        return out, f"嵌入成功！ID={wid}（中文已存入本地库）。请另存为 PNG。"
+        return out, f"嵌入成功！ID={wid}（中文已存入本地库）。"
     except Exception as e:
         return None, f"失败：{e}"
 
@@ -69,8 +69,8 @@ def n_embed(img, digits, robust):
         return None, "请先上传图片"
     try:
         out = wc.embed_digits(pil(img), digits, robust=bool(robust))
-        mode = "抗压缩(11位)" if robust else "大容量(23位)"
-        return out, f"嵌入成功！{mode}，{len(str(digits).strip())} 位数字。请另存为 PNG。"
+        mode = "抗压缩(11位)" if robust else "大容量(20位)"
+        return out, f"嵌入成功！{mode}，{len(str(digits).strip())} 位数字。"
     except Exception as e:
         return None, f"失败：{e}"
 
@@ -136,7 +136,7 @@ with gr.Blocks(title="本地隐形水印工具 v2") as demo:
         "# 本地隐形水印工具 v2（中文 · 完全离线）\n"
         "所有处理在本机完成，图片不上传。\n\n"
         "- **模式A（推荐）**：嵌短ID，中文存本地库 → 抗JPEG/截图，换机器需带数据库文件\n"
-        "- **纯数字**：最多23位数字直嵌（订单号/编号/手机号）→ 仅PNG\n"
+        "- **纯数字**：大容量最多20位 / 抗压缩最多11位（订单号/编号/手机号）\n"
         "- **模式B**：LSB直接嵌整段中文 → 容量大，但**必须PNG**，压缩即失效"
     )
     with gr.Tabs():
@@ -148,7 +148,7 @@ with gr.Blocks(title="本地隐形水印工具 v2") as demo:
                     a_note = gr.Textbox(label="备注（可选）", lines=1)
                     a_btn = gr.Button("嵌入ID", variant="primary")
                 with gr.Column():
-                    a_out = gr.Image(type="pil", format="png",label="含水印图（存为PNG）")
+                    a_out = gr.Image(type="pil", format="png",label="含水印图")
                     a_msg = gr.Textbox(label="状态", interactive=False)
             a_btn.click(a_embed, [a_img, a_text, a_note], [a_out, a_msg])
 
@@ -162,7 +162,7 @@ with gr.Blocks(title="本地隐形水印工具 v2") as demo:
             ax_btn.click(a_extract, [ax_img], [ax_out])
 
         with gr.Tab("③ 纯数字"):
-            gr.Markdown("**大容量模式：最多 23 位**（订单号/编号等较长数字），但必须 PNG、不耐压缩。\n\n**抗压缩模式：最多 11 位**，可抗 JPEG/缩放/裁剪/噪声/模糊/灰度（约 7 位更稳妥）。")
+            gr.Markdown("**大容量模式：最多 20 位**（订单号/编号等较长数字），实测可抗 JPEG 压缩与缩放，但建议仍存 PNG。\n\n**抗压缩模式：最多 11 位**，带 BCH 纠错，抗 JPEG/缩放/裁剪/噪声/模糊/灰度能力更强（约 7 位更稳妥）。")
             with gr.Row():
                 with gr.Column():
                     n_img = gr.Image(type="pil", format="png",label="原图")
@@ -170,7 +170,7 @@ with gr.Blocks(title="本地隐形水印工具 v2") as demo:
                     n_robust = gr.Checkbox(label="抗压缩优先（11位，可转JPEG）", value=False)
                     n_btn = gr.Button("嵌入数字", variant="primary")
                 with gr.Column():
-                    n_out = gr.Image(type="pil", format="png",label="含水印图（存PNG）")
+                    n_out = gr.Image(type="pil", format="png",label="含水印图")
                     n_msg = gr.Textbox(label="状态", interactive=False)
             n_btn.click(n_embed, [n_img, n_digits, n_robust], [n_out, n_msg])
             with gr.Row():

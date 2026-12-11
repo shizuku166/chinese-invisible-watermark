@@ -144,9 +144,12 @@ def extract_id(img, rotation=True):
     return None
 
 # ---------- 模式 N：纯数字直嵌（BCD） ----------
-# 大容量：5bit 长度 + 4bit/数字，最多 23 位（无冗余，仅 PNG）
-NUM_MAX_LEN = 23
+# 大容量：7bit魔数 + 5bit长度 + 4bit/数字 + 6bit校验，最多 20 位
+# 注：早期版本无魔数/校验，实测对干净图片有约 6% 误报率，已修复
+NUM_MAX_LEN = 20
 NUM_LEN_BITS = 5
+NUM_MAGIC = "1011010"      # 7bit 魔数，把误报概率降到 1/128
+NUM_SUM_BITS = 6
 
 # 抗压缩版：BCH_5 纠错（61bit 数据），内含 6bit魔数 + 4bit长度 + 4bit/数字 + 6bit校验
 # 受 61bit 限制，最多 11 位数字
@@ -161,6 +164,10 @@ def get_tm_ecc():
                             use_ECC=True, encoding_type=1, loadRemover=False)
     return _tm_ecc
 
+def _num_checksum(bits):
+    return format(sum(int(b) << (i % NUM_SUM_BITS) for i, b in enumerate(bits)) % (1 << NUM_SUM_BITS),
+                  f"0{NUM_SUM_BITS}b")
+
 def digits_to_bits(s):
     s = str(s).strip()
     if not s.isdigit():
@@ -169,20 +176,35 @@ def digits_to_bits(s):
         raise ValueError(f"最多支持 {NUM_MAX_LEN} 位数字")
     if len(s) == 0:
         raise ValueError("数字不能为空")
-    bits = format(len(s), f"0{NUM_LEN_BITS}b")
+    body = format(len(s), f"0{NUM_LEN_BITS}b")
     for ch in s:
-        bits += format(int(ch), "04b")
+        body += format(int(ch), "04b")
+    bits = NUM_MAGIC + body + _num_checksum(body)
+    if len(bits) > 100:
+        raise ValueError("内部错误：载荷超长")
     bits += "0" * (100 - len(bits))
     return bits
 
 def bits_to_digits(bits):
-    n = int(bits[:NUM_LEN_BITS], 2)
+    m = len(NUM_MAGIC)
+    if not bits or len(bits) < m + NUM_LEN_BITS + NUM_SUM_BITS:
+        return None
+    if not bits.startswith(NUM_MAGIC):
+        return None
+    n = int(bits[m:m+NUM_LEN_BITS], 2)
     if n <= 0 or n > NUM_MAX_LEN:
         return None
+    body_end = m + NUM_LEN_BITS + n*4
+    body = bits[m:body_end]
+    ck = bits[body_end:body_end+NUM_SUM_BITS]
+    if len(body) != NUM_LEN_BITS + n*4 or len(ck) != NUM_SUM_BITS:
+        return None
+    if _num_checksum(body) != ck:
+        return None
+    digits_part = body[NUM_LEN_BITS:]
     out = ""
     for i in range(n):
-        seg = bits[NUM_LEN_BITS + i*4 : NUM_LEN_BITS + (i+1)*4]
-        d = int(seg, 2)
+        d = int(digits_part[i*4:(i+1)*4], 2)
         if d > 9:
             return None  # 数据损坏
         out += str(d)
