@@ -3,6 +3,8 @@
 水印核心模块（完全本地）
 模式 A：短数字/ID 嵌入 TrustMark（抗压缩/截图）+ SQLite 本地中文库映射
 模式 B：LSB 直接嵌入中文 UTF-8（容量大，但仅 PNG 无损有效）
+
+本模块只提供"加水印"能力，不提供去水印功能。
 """
 import os
 import sqlite3
@@ -79,8 +81,9 @@ _tm = None
 def get_tm():
     global _tm
     if _tm is None:
+        # loadRemover=False：本工具不提供去水印功能，不加载去水印模型
         _tm = TrustMark(verbose=False, model_type="Q", device=DEVICE,
-                        use_ECC=False, loadRemover=True, loadBBoxDetector=False)
+                        use_ECC=False, loadRemover=False, loadBBoxDetector=False)
     return _tm
 
 MAGIC = "101010"      # 6 bit 魔数，降低误检
@@ -146,7 +149,7 @@ NUM_MAX_LEN = 23
 NUM_LEN_BITS = 5
 
 # 抗压缩版：BCH_5 纠错（61bit 数据），内含 6bit魔数 + 4bit长度 + 4bit/数字 + 6bit校验
-# 受 61bit 限制，最多 11 位数字（原 14 位无校验会误报，已修）
+# 受 61bit 限制，最多 11 位数字
 NUM_ROBUST_MAX_LEN = 11
 NUM_ROBUST_DATA_BITS = 61
 
@@ -186,10 +189,9 @@ def bits_to_digits(bits):
     return out
 
 # 抗压缩数字载荷布局（共 61 bit）：
-#   6bit 魔数 + 4bit 长度 + 4bit/数字(≤14位=56bit，取前11位适配) + 6bit 校验
-# 实际：6(magic) + 4(len) + 4*11(数字) + 6(cksum) + 补零 = 61
+#   6bit 魔数 + 4bit 长度 + 4bit/数字 + 6bit 校验
 ROBUST_MAGIC = "110011"     # 6bit 魔数，把误报概率降到 1/64
-ROBUST_LEN_BITS = 4         # 4bit -> 0~15，支持 1~14 位
+ROBUST_LEN_BITS = 4         # 4bit -> 0~15
 ROBUST_MAX_DIGITS = 11      # 受 61bit 限制，实际最多 11 位
 ROBUST_SUM_BITS = 6
 
@@ -314,7 +316,3 @@ def extract_text_lsb(img):
         return None
     out = bytes(read_byte(8 + i) for i in range(n))
     return out.decode("utf-8", "replace")
-
-# ---------- 去水印 ----------
-def remove_watermark(img):
-    return get_tm().remove_watermark(img.convert("RGB"))

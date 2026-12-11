@@ -4,6 +4,8 @@
 模式A：短ID + 本地中文库（抗 JPEG/截图，中文映射）
 模式B：LSB 大容量中文（仅 PNG，无损）
 所有处理在本机完成，服务只监听 127.0.0.1，不上传任何数据。
+
+本工具只做加水印，不提供去水印功能。
 """
 import os
 import sys
@@ -43,7 +45,6 @@ def a_embed(img, text, note):
     try:
         wid = wc.db_put(text.strip(), note or "")
         out = wc.embed_id(pil(img), wid)
-        cap = wc.lsb_capacity(pil(img))
         return out, f"嵌入成功！ID={wid}（中文已存入本地库）。请另存为 PNG。"
     except Exception as e:
         return None, f"失败：{e}"
@@ -110,15 +111,7 @@ def b_capacity(img):
         return "上传图片后显示容量"
     return f"容量约 {wc.lsb_capacity(pil(img))} 字节 ≈ {wc.lsb_capacity(pil(img))//3} 个汉字"
 
-# ---- 去水印 / 库管理 ----
-def do_remove(img):
-    if img is None:
-        return None, "请先上传图片"
-    try:
-        return wc.remove_watermark(pil(img)), "已去除 TrustMark 水印（对 LSB 水印无效）"
-    except Exception as e:
-        return None, f"失败：{e}"
-
+# ---- 库管理 ----
 def list_db():
     rows = wc.db_list()
     if not rows:
@@ -143,7 +136,7 @@ with gr.Blocks(title="本地隐形水印工具 v2") as demo:
         "# 本地隐形水印工具 v2（中文 · 完全离线）\n"
         "所有处理在本机完成，图片不上传。\n\n"
         "- **模式A（推荐）**：嵌短ID，中文存本地库 → 抗JPEG/截图，换机器需带数据库文件\n"
-        "- **纯数字**：最多23位数字直嵌（身份证/银行卡/手机号）→ 仅PNG\n"
+        "- **纯数字**：最多23位数字直嵌（订单号/编号/手机号）→ 仅PNG\n"
         "- **模式B**：LSB直接嵌整段中文 → 容量大，但**必须PNG**，压缩即失效"
     )
     with gr.Tabs():
@@ -169,7 +162,7 @@ with gr.Blocks(title="本地隐形水印工具 v2") as demo:
             ax_btn.click(a_extract, [ax_img], [ax_out])
 
         with gr.Tab("③ 纯数字"):
-            gr.Markdown("**大容量模式：最多 23 位**（身份证/银行卡/手机号），但必须 PNG、不耐压缩。\n\n**抗压缩模式：最多 11 位**，可抗 JPEG/缩放/裁剪/噪声/模糊/灰度（约 7 位更稳妥）。")
+            gr.Markdown("**大容量模式：最多 23 位**（订单号/编号等较长数字），但必须 PNG、不耐压缩。\n\n**抗压缩模式：最多 11 位**，可抗 JPEG/缩放/裁剪/噪声/模糊/灰度（约 7 位更稳妥）。")
             with gr.Row():
                 with gr.Column():
                     n_img = gr.Image(type="pil", format="png",label="原图")
@@ -205,17 +198,7 @@ with gr.Blocks(title="本地隐形水印工具 v2") as demo:
                 bx_out = gr.Textbox(label="提取结果", lines=5, interactive=False)
             bx_btn.click(b_extract, [bx_img], [bx_out])
 
-        with gr.Tab("⑤ 去水印"):
-            with gr.Row():
-                with gr.Column():
-                    r_img = gr.Image(type="pil", format="png",label="含水印图片")
-                    r_btn = gr.Button("去除TrustMark", variant="primary")
-                with gr.Column():
-                    r_out = gr.Image(type="pil", format="png",label="处理后")
-                    r_msg = gr.Textbox(label="状态", interactive=False)
-            r_btn.click(do_remove, [r_img], [r_out, r_msg])
-
-        with gr.Tab("⑥ 本地中文库"):
+        with gr.Tab("⑤ 本地中文库"):
             gr.Markdown(f"数据库文件：`{wc.DB_PATH}`（复制此文件即可迁移到其他机器）")
             with gr.Row():
                 with gr.Column():
