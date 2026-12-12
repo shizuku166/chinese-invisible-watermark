@@ -1,5 +1,10 @@
 # 中文隐形水印工具 (Chinese Invisible Watermark)
 
+**A local Chinese invisible watermark tool (TrustMark + LSB) that embeds and detects
+watermarks in image files — no original image required.**
+
+完全本地运行的隐形水印工具，支持中文内容、抗 JPEG 压缩、盲检测（无需原图）。
+
 > ## ℹ️ 关于本项目
 >
 > 这是一个**个人兴趣项目**。现在 AI 发展得很快，我想借这个机会做一个小工具练练手，
@@ -11,9 +16,12 @@
 >
 > 有问题可以提 [Issues](../../issues)，但因为这是个人兴趣项目，**不一定能及时回复或解决**，请见谅。
 
-给图片添加**人眼看不见**的水印，用于版权标记和溯源。完全本地运行，图片不上传任何服务器。
-
 基于 [Adobe TrustMark](https://github.com/adobe/trustmark)（ICCV 2025）深度水印模型。
+用途是为图片添加**人眼看不见的版权标记与溯源信息**；图片不上传任何服务器，全部处理在本机完成。
+
+**关键词 / Keywords**：隐形水印 · 盲水印 · 数字水印 · 中文水印 ·
+invisible watermark · blind watermark · digital watermarking · image provenance ·
+copyright protection · TrustMark · LSB steganography
 
 ## 功能
 
@@ -55,7 +63,8 @@ TrustMark 的模型权重（约 62MB）**不在 PyPI 包里**，首次运行时�
 
 1. 上传图片，输入中文内容（如"摄影师张三 版权所有 2026"）
 2. 点"嵌入ID"，中文会存进本地数据库 `data/watermark.db`，图片里只嵌一个 6 位数字ID
-3. 别人盗用后，你上传他的图就能提取ID，查出原始中文
+3. 保存图片（PNG / JPEG 均可，水印抗 JPEG 压缩）
+4. 别人盗用后，你上传他的图就能提取ID，查出原始中文
 
 ⚠️ 换机器时**必须带上 `data/watermark.db`**，否则解出ID也查不到中文。
 
@@ -82,7 +91,7 @@ TrustMark 的模型权重（约 62MB）**不在 PyPI 包里**，首次运行时�
 > ⚠️ **请勿用于隐藏身份证号、银行卡号等敏感个人信息。**
 > 本工具仅用于作品版权标记，请自行确保使用方式符合当地法律法规。
 
-实测抗攻击能力（512×512 图片）：
+实测抗攻击能力：
 
 | 攻击 | 模式A | 抗压数字(11位) | 大容量数字(20位) | 模式B |
 |---|---|---|---|---|
@@ -93,7 +102,7 @@ TrustMark 的模型权重（约 62MB）**不在 PyPI 包里**，首次运行时�
 | 旋转 90°×N | ✅ | ✅ | — | — |
 | 任意角度旋转 | ❌ | ❌ | ❌ | ❌ |
 
-> 模式B（LSB）仅 PNG 无损时有效，任何重编码都会丢
+> 以上为 512×512 图片实测结果。模式B（LSB）仅 PNG 无损时有效，任何重编码都会丢失。
 
 ## 项目结构
 
